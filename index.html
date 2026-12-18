@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Myra's Day Tracker — Yearly Check-In (Starting 12 Dec)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .day-cell {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .day-cell:hover:not(:disabled) {
+      transform: scale(1.18);
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    }
+    .rating-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .rating-btn:hover {
+      transform: translateY(-2px);
+    }
+    .rating-btn:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Myra's Day Tracker</h1>
+          <p class="text-sm text-slate-500">Daily performance check-in &bull; Yearly cycle starting <span class="font-medium text-slate-700">12 Dec</span></p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span>Family Sync</span>
+          <span id="sync-status-badge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">Local</span>
+        </button>
+
+        <button id="btn-open-reminder" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span>Daily Prompt</span>
+          <span id="reminder-badge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">Off</span>
+        </button>
+
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+
+        <button id="btn-open-data" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Data</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Today's Daily Check-In Card -->
+    <section id="today-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+        <div>
+          <span id="today-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            Today's Check-in
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">How was Myra's Day today?</h2>
+        </div>
+        <p id="today-date-label" class="text-sm font-medium text-slate-500"></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
+        <button type="button" data-today-rating="good" class="rating-btn group flex items-center sm:flex-col sm:justify-center gap-3 sm:gap-2 p-4 sm:py-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/70 hover:border-emerald-400 text-left sm:text-center">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-bold text-emerald-950">Good</div>
+            <div class="text-xs text-emerald-700">Strong performance, great effort</div>
+          </div>
+        </button>
+
+        <button type="button" data-today-rating="ok" class="rating-btn group flex items-center sm:flex-col sm:justify-center gap-3 sm:gap-2 p-4 sm:py-5 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 hover:border-amber-400 text-left sm:text-center">
+          <div class="w-11 h-11 rounded-xl bg-amber-400 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 14h6M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-bold text-amber-950">Ok</div>
+            <div class="text-xs text-amber-700">Steady, average performance</div>
+          </div>
+        </button>
+
+        <button type="button" data-today-rating="poor" class="rating-btn group flex items-center sm:flex-col sm:justify-center gap-3 sm:gap-2 p-4 sm:py-5 rounded-2xl border-2 border-rose-200 bg-rose-50/60 hover:bg-rose-100/70 hover:border-rose-400 text-left sm:text-center">
+          <div class="w-11 h-11 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-bold text-rose-950">Poor</div>
+            <div class="text-xs text-rose-700">Struggled, below expectations</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input id="today-note-input" type="text" maxlength="200" placeholder="Optional note on Myra's performance today (e.g., focused well, completed goals)..." class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition" />
+        <button id="btn-save-today-note" type="button" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition shrink-0">
+          Save Note
+        </button>
+      </div>
+    </section>
+
+    <!-- Yearly Cycle Bar & KPI Stats -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white rounded-2xl border border-slate-200/80 px-4 py-3 shadow-xs">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-year" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" aria-label="Previous tracking year">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tracking Year</div>
+            <div id="tracking-year-label" class="text-base font-bold text-slate-900">12 Dec 2026 – 11 Dec 2027</div>
+          </div>
+          <button id="btn-next-year" type="button" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" aria-label="Next tracking year">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-sm">
+          <div class="text-slate-600">
+            Progress: <span id="year-progress-text" class="font-semibold text-slate-900">0 / 365 days</span>
+          </div>
+          <button id="btn-current-year" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+            Current Year
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Good Days</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <div id="stat-good-count" class="text-2xl font-bold text-slate-900">0</div>
+          <div id="stat-good-pct" class="text-xs text-slate-500 mt-0.5">0% of logged</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Ok Days</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          </div>
+          <div id="stat-ok-count" class="text-2xl font-bold text-slate-900">0</div>
+          <div id="stat-ok-pct" class="text-xs text-slate-500 mt-0.5">0% of logged</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-rose-700 uppercase tracking-wide">Poor Days</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          </div>
+          <div id="stat-poor-count" class="text-2xl font-bold text-slate-900">0</div>
+          <div id="stat-poor-pct" class="text-xs text-slate-500 mt-0.5">0% of logged</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Good Streak</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+          </div>
+          <div id="stat-streak" class="text-2xl font-bold text-slate-900">0 days</div>
+          <div id="stat-logged-total" class="text-xs text-slate-500 mt-0.5">0 days logged</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Year in Pixels (12 Dec -> 11 Dec) -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Year in Pixels (12 Dec – 11 Dec)</h3>
+          <p class="text-xs sm:text-sm text-slate-500">Click any past or current day to log or edit Myra's rating and note.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Good</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Ok</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span> Poor</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-200 inline-block"></span> Unlogged</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-100 border border-dashed border-slate-300 inline-block"></span> Upcoming</span>
+        </div>
+      </div>
+
+      <div id="year-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Monthly Breakdown + Recent Notes -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Monthly Distribution -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Monthly Performance</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">Performance breakdown (Good / Ok / Poor) per period starting 12 Dec.</p>
+        <div id="monthly-bars" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Recent Entries & Notes -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Recent Logs</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Latest entries in this tracking year.</p>
+          </div>
+          <select id="log-filter" class="text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+            <option value="all">All Ratings</option>
+            <option value="good">Good Only</option>
+            <option value="ok">Ok Only</option>
+            <option value="poor">Poor Only</option>
+          </select>
+        </div>
+        <div id="recent-logs" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Day Edit Modal -->
+  <div id="day-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Day Entry</p>
+          <h3 id="day-modal-title" class="text-lg font-bold text-slate-900">How was Myra's Day?</h3>
+          <p id="day-modal-date" class="text-sm text-slate-500"></p>
+        </div>
+        <button id="btn-close-day-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-modal-rating="good" class="modal-rating-btn py-3 px-2 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 text-emerald-900 font-semibold text-sm hover:border-emerald-400 transition">Good</button>
+        <button type="button" data-modal-rating="ok" class="modal-rating-btn py-3 px-2 rounded-xl border-2 border-amber-200 bg-amber-50/70 text-amber-900 font-semibold text-sm hover:border-amber-400 transition">Ok</button>
+        <button type="button" data-modal-rating="poor" class="modal-rating-btn py-3 px-2 rounded-xl border-2 border-rose-200 bg-rose-50/70 text-rose-900 font-semibold text-sm hover:border-rose-400 transition">Poor</button>
+      </div>
+
+      <div>
+        <label for="day-modal-note" class="block text-xs font-semibold text-slate-600 mb-1.5">Note (optional)</label>
+        <textarea id="day-modal-note" rows="3" maxlength="200" placeholder="Add a short note about Myra's performance this day..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-clear-day" type="button" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">Clear Entry</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-day-modal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+          <button id="btn-save-day-modal" type="button" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 rounded-xl transition">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Prompt / Reminder Settings Modal -->
+  <div id="reminder-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="reminder-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="reminder-modal-title" class="text-lg font-bold text-slate-900">Daily Prompt Settings</h3>
+          <p class="text-sm text-slate-500">Get prompted every day to log Myra's day.</p>
+        </div>
+        <button id="btn-close-reminder-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Auto-prompt on open</div>
+            <div class="text-xs text-slate-500">Show check-in popup if today isn't logged yet</div>
+          </div>
+          <input id="toggle-auto-prompt" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+        </label>
+
+        <div class="border-t border-slate-200 pt-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Daily Reminder Time</div>
+            <div class="text-xs text-slate-500">Triggers a browser notification while open</div>
+          </div>
+          <input id="reminder-time-input" type="time" value="20:00" class="px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-800" />
+        </div>
+
+        <label class="border-t border-slate-200 pt-3 flex items-center justify-between gap-3 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Browser Notifications</div>
+            <div id="notif-permission-status" class="text-xs text-slate-500">Click to enable desktop/mobile alerts</div>
+          </div>
+          <input id="toggle-browser-notif" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-test-prompt" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">Test Prompt Now</button>
+        <button id="btn-save-reminder" type="button" class="px-4 py-2 text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-xl transition">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data & Backup Modal -->
+  <div id="data-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="data-modal-title" class="text-lg font-bold text-slate-900">Data &amp; Backup</h3>
+          <p class="text-sm text-slate-500">Your logs are saved locally in this browser.</p>
+        </div>
+        <button id="btn-close-data-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="btn-export-json" type="button" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+          <span>Download JSON Backup</span>
+          <span class="text-xs text-slate-400">.json</span>
+        </button>
+
+        <label class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+          <span>Restore from JSON Backup</span>
+          <span class="text-xs text-indigo-600 font-semibold">Choose file</span>
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btn-load-sample" type="button" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+          <span>Load Sample Preview Data</span>
+          <span class="text-xs text-slate-400">Demo</span>
+        </button>
+
+        <button id="btn-clear-all-data" type="button" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 transition">
+          <span>Reset All Entries</span>
+          <span class="text-xs text-rose-500">Double-click to confirm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Prompt Popup Modal -->
+  <div id="prompt-popup" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="prompt-popup-title">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 text-center space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+      </div>
+      <div>
+        <p id="prompt-popup-date" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1"></p>
+        <h3 id="prompt-popup-title" class="text-xl font-bold text-slate-900">How was Myra's Day today?</h3>
+        <p class="text-sm text-slate-500 mt-1">Rate Myra's performance today to log your daily check-in.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <button type="button" data-popup-rating="good" class="py-3.5 px-2 rounded-xl border-2 border-emerald-200 bg-emerald-50 text-emerald-900 font-bold text-sm hover:bg-emerald-100 hover:border-emerald-400 transition">Good</button>
+        <button type="button" data-popup-rating="ok" class="py-3.5 px-2 rounded-xl border-2 border-amber-200 bg-amber-50 text-amber-900 font-bold text-sm hover:bg-amber-100 hover:border-amber-400 transition">Ok</button>
+        <button type="button" data-popup-rating="poor" class="py-3.5 px-2 rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-900 font-bold text-sm hover:bg-rose-100 hover:border-rose-400 transition">Poor</button>
+      </div>
+      <button id="btn-dismiss-popup" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-600 transition">Remind me later</button>
+    </div>
+  </div>
+
+  <!-- Family Cloud Sync Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="sync-modal-title" class="text-lg font-bold text-slate-900">Family Cloud Sync</h3>
+          <p class="text-sm text-slate-500">Share and sync Myra's tracker across all family devices.</p>
+        </div>
+        <button id="btn-close-sync-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div id="sync-status-banner" class="rounded-xl px-3.5 py-2.5 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-600">
+        Not connected. Entries are saved only on this device.
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="sync-db-url" class="block text-xs font-semibold text-slate-700 mb-1">Firebase Realtime Database URL</label>
+          <input id="sync-db-url" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sync-family-code" class="block text-xs font-semibold text-slate-700 mb-1">Family Code</label>
+            <input id="sync-family-code" type="text" maxlength="40" placeholder="myra-family" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+          </div>
+          <div>
+            <label for="sync-member-name" class="block text-xs font-semibold text-slate-700 mb-1">Your Name (optional)</label>
+            <input id="sync-member-name" type="text" maxlength="30" placeholder="e.g., Mom, Dad" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2">
+          <button id="btn-sync-now" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Sync Now</button>
+          <button id="btn-copy-invite" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">Copy Family Link</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-disconnect-sync" type="button" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition hidden">Disconnect</button>
+          <button id="btn-connect-sync" type="button" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 rounded-xl transition">Connect &amp; Sync</button>
+        </div>
+      </div>
+
+      <details class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs text-slate-600">
+        <summary class="font-semibold text-slate-800 cursor-pointer">How to set up free Firebase Cloud Sync (2 mins)</summary>
+        <ol class="list-decimal list-inside space-y-1.5 mt-2.5 text-slate-600">
+          <li>Go to <span class="font-semibold text-slate-800">console.firebase.google.com</span> and create a free project.</li>
+          <li>Open <span class="font-semibold text-slate-800">Build &rarr; Realtime Database &rarr; Create Database</span> (start in test mode or allow read/write for your family path).</li>
+          <li>Copy the <span class="font-semibold text-slate-800">https://...firebaseio.com</span> URL and paste it above with a shared Family Code.</li>
+          <li>Host this HTML file on <span class="font-semibold text-slate-800">Netlify Drop</span> or <span class="font-semibold text-slate-800">GitHub Pages</span>, then click <span class="font-semibold text-slate-800">Copy Family Link</span> to share with family members.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'myras_day_tracker_v1';
+      const SETTINGS_KEY = 'myras_day_tracker_settings_v1';
+
+      // --- Date Helpers (local timezone, YYYY-MM-DD) ---
+      function toYMD(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseYMD(ymd) {
+        const [y, m, d] = ymd.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function formatDisplayDate(ymd) {
+        const dt = parseYMD(ymd);
+        return dt.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      function getTrackingStartYear(date) {
+        // Tracking year starts on Dec 12 (month index 11, day 12)
+        const y = date.getFullYear();
+        const m = date.getMonth();
+        const d = date.getDate();
+        if (m === 11 && d >= 12) return y;
+        return y - 1;
+      }
+
+      function getTrackingSegments(startYear) {
+        // 13 segments covering Dec 12 (startYear) -> Dec 11 (startYear + 1)
+        const segments = [];
+        // 1. Dec 12..31 of startYear
+        segments.push({
+          label: `Dec ${startYear} (12–31)`,
+          shortLabel: `Dec '${String(startYear).slice(-2)}`,
+          start: new Date(startYear, 11, 12),
+          end: new Date(startYear, 11, 31)
+        });
+        // 2..12. Jan..Nov of startYear + 1
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+        for (let m = 0; m < 11; m++) {
+          const lastDay = new Date(startYear + 1, m + 1, 0).getDate();
+          segments.push({
+            label: `${monthNames[m]} ${startYear + 1}`,
+            shortLabel: `${monthNames[m]} '${String(startYear + 1).slice(-2)}`,
+            start: new Date(startYear + 1, m, 1),
+            end: new Date(startYear + 1, m, lastDay)
+          });
+        }
+        // 13. Dec 1..11 of startYear + 1
+        segments.push({
+          label: `Dec ${startYear + 1} (1–11)`,
+          shortLabel: `Dec '${String(startYear + 1).slice(-2)}`,
+          start: new Date(startYear + 1, 11, 1),
+          end: new Date(startYear + 1, 11, 11)
+        });
+        return segments;
+      }
+
+      function getAllDatesInTrackingYear(startYear) {
+        const dates = [];
+        const cur = new Date(startYear, 11, 12);
+        const end = new Date(startYear + 1, 11, 11);
+        while (cur <= end) {
+          dates.push(toYMD(cur));
+          cur.setDate(cur.getDate() + 1);
+        }
+        return dates;
+      }
+
+      // --- Storage ---
+      function loadEntries() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveEntries(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          return Object.assign({
+            autoPrompt: true,
+            reminderTime: '20:00',
+            browserNotif: false,
+            lastNotifiedDate: ''
+          }, raw ? JSON.parse(raw) : {});
+        } catch (e) {
+          return { autoPrompt: true, reminderTime: '20:00', browserNotif: false, lastNotifiedDate: '' };
+        }
+      }
+
+      function saveSettings(s) {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+        } catch (e) {}
+      }
+
+      // --- App State ---
+      const todayDate = new Date();
+      const todayYMD = toYMD(todayDate);
+      const currentTrackingStartYear = getTrackingStartYear(todayDate);
+
+      let entries = loadEntries();
+      let settings = loadSettings();
+      let activeStartYear = currentTrackingStartYear;
+      let modalDateYMD = null;
+      let modalSelectedRating = null;
+      let clearConfirmArmed = false;
+      let reminderIntervalId = null;
+
+      // --- UI Helpers ---
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.classList.add('hidden'), 200);
+        }, 2400);
+      }
+
+      function ratingMeta(rating) {
+        if (rating === 'good') return { label: 'Good', bg: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+        if (rating === 'ok') return { label: 'Ok', bg: 'bg-amber-400', soft: 'bg-amber-50 text-amber-800 border-amber-200' };
+        if (rating === 'poor') return { label: 'Poor', bg: 'bg-rose-500', soft: 'bg-rose-50 text-rose-800 border-rose-200' };
+        return { label: 'Unlogged', bg: 'bg-slate-200', soft: 'bg-slate-50 text-slate-600 border-slate-200' };
+      }
+
+      // --- Render Today Card ---
+      function renderTodayCard() {
+        document.getElementById('today-date-label').textContent = formatDisplayDate(todayYMD);
+        const todayEntry = entries[todayYMD];
+        const pill = document.getElementById('today-status-pill');
+        const noteInput = document.getElementById('today-note-input');
+
+        if (todayEntry) {
+          const meta = ratingMeta(todayEntry.rating);
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-2 ${meta.soft}`;
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${meta.bg}"></span> Logged today: ${meta.label}`;
+          if (document.activeElement !== noteInput) {
+            noteInput.value = todayEntry.note || '';
+          }
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 mb-2';
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Today\'s Check-in Pending';
+          if (document.activeElement !== noteInput) {
+            noteInput.value = '';
+          }
+        }
+
+        document.querySelectorAll('[data-today-rating]').forEach((btn) => {
+          const r = btn.getAttribute('data-today-rating');
+          const isSelected = todayEntry && todayEntry.rating === r;
+          btn.classList.toggle('ring-2', isSelected);
+          btn.classList.toggle('ring-offset-2', isSelected);
+          if (r === 'good') btn.classList.toggle('ring-emerald-500', isSelected);
+          if (r === 'ok') btn.classList.toggle('ring-amber-400', isSelected);
+          if (r === 'poor') btn.classList.toggle('ring-rose-500', isSelected);
+        });
+      }
+
+      // --- Render Year Stats & Grid ---
+      function renderYearView() {
+        document.getElementById('tracking-year-label').textContent = `12 Dec ${activeStartYear} – 11 Dec ${activeStartYear + 1}`;
+        const allDates = getAllDatesInTrackingYear(activeStartYear);
+        const totalDays = allDates.length;
+
+        let good = 0, ok = 0, poor = 0, elapsed = 0;
+        allDates.forEach((d) => {
+          if (d <= todayYMD) elapsed++;
+          const e = entries[d];
+          if (e) {
+            if (e.rating === 'good') good++;
+            else if (e.rating === 'ok') ok++;
+            else if (e.rating === 'poor') poor++;
+          }
+        });
+
+        const logged = good + ok + poor;
+        document.getElementById('year-progress-text').textContent = `${logged} / ${totalDays} days logged`;
+        document.getElementById('stat-good-count').textContent = good;
+        document.getElementById('stat-ok-count').textContent = ok;
+        document.getElementById('stat-poor-count').textContent = poor;
+
+        const pct = (n) => (logged > 0 ? `${Math.round((n / logged) * 100)}% of logged` : '0% of logged');
+        document.getElementById('stat-good-pct').textContent = pct(good);
+        document.getElementById('stat-ok-pct').textContent = pct(ok);
+        document.getElementById('stat-poor-pct').textContent = pct(poor);
+        document.getElementById('stat-logged-total').textContent = `${logged} of ${elapsed} elapsed days`;
+
+        // Calculate current Good streak within this tracking year (ending at today or latest logged up to today)
+        let streak = 0;
+        const pastOrToday = allDates.filter((d) => d <= todayYMD).reverse();
+        for (const d of pastOrToday) {
+          if (d === todayYMD && !entries[d]) continue; // allow today to still be pending
+          if (entries[d] && entries[d].rating === 'good') streak++;
+          else break;
+        }
+        document.getElementById('stat-streak').textContent = `${streak} ${streak === 1 ? 'day' : 'days'}`;
+
+        // Render Year-in-Pixels segments
+        const segments = getTrackingSegments(activeStartYear);
+        const gridEl = document.getElementById('year-grid');
+        gridEl.innerHTML = '';
+
+        segments.forEach((seg) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between mb-2.5';
+          header.innerHTML = `<span class="text-xs font-bold text-slate-700">${seg.label}</span>`;
+
+          const cellsWrap = document.createElement('div');
+          cellsWrap.className = 'flex flex-wrap gap-1.5';
+
+          const cur = new Date(seg.start.getTime());
+          let segLogged = 0;
+          while (cur <= seg.end) {
+            const ymd = toYMD(cur);
+            const dayNum = cur.getDate();
+            const isFuture = ymd > todayYMD;
+            const isToday = ymd === todayYMD;
+            const entry = entries[ymd];
+            if (entry) segLogged++;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.disabled = isFuture;
+            btn.setAttribute('data-date', ymd);
+            btn.title = `${formatDisplayDate(ymd)}${entry ? ` — ${ratingMeta(entry.rating).label}${entry.note ? `: ${entry.note}` : ''}` : isFuture ? ' (Upcoming)' : ' (Unlogged)'}`;
+
+            let colorCls = 'bg-slate-200 text-slate-500 hover:bg-slate-300';
+            if (isFuture) {
+              colorCls = 'bg-slate-100 text-slate-300 border border-dashed border-slate-300 cursor-not-allowed';
+            } else if (entry) {
+              if (entry.rating === 'good') colorCls = 'bg-emerald-500 text-white';
+              else if (entry.rating === 'ok') colorCls = 'bg-amber-400 text-amber-950';
+              else if (entry.rating === 'poor') colorCls = 'bg-rose-500 text-white';
+            }
+
+            const todayRing = isToday ? 'ring-2 ring-indigo-600 ring-offset-1' : '';
+            btn.className = `day-cell w-6 h-6 rounded-md text-[10px] font-semibold flex items-center justify-center ${colorCls} ${todayRing}`;
+            btn.textContent = dayNum;
+            cellsWrap.appendChild(btn);
+
+            cur.setDate(cur.getDate() + 1);
+          }
+
+          const countSpan = document.createElement('span');
+          countSpan.className = 'text-[11px] font-medium text-slate-400';
+          countSpan.textContent = `${segLogged} logged`;
+          header.appendChild(countSpan);
+
+          card.appendChild(header);
+          card.appendChild(cellsWrap);
+          gridEl.appendChild(card);
+        });
+
+        // Render Monthly Bars
+        const barsEl = document.getElementById('monthly-bars');
+        barsEl.innerHTML = '';
+        segments.forEach((seg) => {
+          let g = 0, o = 0, p = 0, tot = 0;
+          const cur = new Date(seg.start.getTime());
+          while (cur <= seg.end) {
+            const e = entries[toYMD(cur)];
+            if (e) {
+              tot++;
+              if (e.rating === 'good') g++;
+              else if (e.rating === 'ok') o++;
+              else if (e.rating === 'poor') p++;
+            }
+            cur.setDate(cur.getDate() + 1);
+          }
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-3 text-xs';
+          const gPct = tot ? (g / tot) * 100 : 0;
+          const oPct = tot ? (o / tot) * 100 : 0;
+          const pPct = tot ? (p / tot) * 100 : 0;
+
+          row.innerHTML = `
+            <span class="w-16 font-medium text-slate-600 shrink-0">${seg.shortLabel}</span>
+            <div class="flex-1 h-3 rounded-full bg-slate-100 overflow-hidden flex">
+              ${tot ? `
+                <div style="width:${gPct}%" class="bg-emerald-500 h-full" title="Good: ${g}"></div>
+                <div style="width:${oPct}%" class="bg-amber-400 h-full" title="Ok: ${o}"></div>
+                <div style="width:${pPct}%" class="bg-rose-500 h-full" title="Poor: ${p}"></div>
+              ` : ''}
+            </div>
+            <span class="w-12 text-right text-slate-500 tabular-nums shrink-0">${tot ? `${g}/${tot}` : '–'}</span>
+          `;
+          barsEl.appendChild(row);
+        });
+
+        renderRecentLogs();
+      }
+
+      function renderRecentLogs() {
+        const filter = document.getElementById('log-filter').value;
+        const allDates = getAllDatesInTrackingYear(activeStartYear).reverse();
+        const logsEl = document.getElementById('recent-logs');
+        logsEl.innerHTML = '';
+
+        const matched = allDates.filter((d) => {
+          const e = entries[d];
+          if (!e) return false;
+          return filter === 'all' || e.rating === filter;
+        });
+
+        if (matched.length === 0) {
+          logsEl.innerHTML = '<p class="text-sm text-slate-400 py-8 text-center">No entries logged for this filter yet.</p>';
+          return;
+        }
+
+        matched.slice(0, 30).forEach((d) => {
+          const e = entries[d];
+          const meta = ratingMeta(e.rating);
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.setAttribute('data-date', d);
+          item.className = 'w-full text-left flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200/70 hover:bg-slate-50 transition';
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-500">${formatDisplayDate(d)}${e.loggedBy ? ` &bull; <span class="text-indigo-600">${escapeHtml(e.loggedBy)}</span>` : ''}</div>
+              <div class="text-sm text-slate-800 mt-0.5 truncate">${e.note ? escapeHtml(e.note) : '<span class="text-slate-400 italic">No note added</span>'}</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${meta.soft}">${meta.label}</span>
+          `;
+          logsEl.appendChild(item);
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // --- Cloud Sync (Firebase Realtime Database REST) ---
+      const SYNC_KEY = 'myras_day_tracker_sync_v1';
+      let syncConfig = loadSyncConfig();
+      let syncState = 'local'; // 'local' | 'syncing' | 'synced' | 'error'
+      let syncPollId = null;
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(SYNC_KEY);
+          return Object.assign({ dbUrl: 'https://myras-daily-tracker-d8cb2-default-rtdb.asia-southeast1.firebasedatabase.app', familyCode: 'myra-family', memberName: '' }, raw ? JSON.parse(raw) : {});
+        } catch (e) {
+          return { dbUrl: 'https://myras-daily-tracker-d8cb2-default-rtdb.asia-southeast1.firebasedatabase.app', familyCode: 'myra-family', memberName: '' };
+        }
+      }
+
+      function saveSyncConfig(cfg) {
+        try {
+          localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+        } catch (e) {}
+      }
+
+      function normalizeDbUrl(url) {
+        return (url || '').trim().replace(/\/+$/, '');
+      }
+
+      function sanitizeCode(code) {
+        return (code || 'myra-family').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-') || 'myra-family';
+      }
+
+      function isSyncEnabled() {
+        return Boolean(syncConfig.dbUrl && syncConfig.dbUrl.startsWith('https://'));
+      }
+
+      function getCloudEndpoint(ymd) {
+        const base = normalizeDbUrl(syncConfig.dbUrl);
+        const code = sanitizeCode(syncConfig.familyCode);
+        return ymd
+          ? `${base}/myra_tracker/${encodeURIComponent(code)}/entries/${encodeURIComponent(ymd)}.json`
+          : `${base}/myra_tracker/${encodeURIComponent(code)}/entries.json`;
+      }
+
+      function updateSyncUI(statusMsg) {
+        const dot = document.getElementById('sync-status-dot');
+        const badge = document.getElementById('sync-status-badge');
+        const banner = document.getElementById('sync-status-banner');
+        const discBtn = document.getElementById('btn-disconnect-sync');
+
+        if (!isSyncEnabled()) {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+          badge.textContent = 'Local';
+          badge.className = 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600';
+          if (banner) {
+            banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-600';
+            banner.textContent = statusMsg || 'Not connected. Entries are saved only on this device.';
+          }
+          if (discBtn) discBtn.classList.add('hidden');
+          return;
+        }
+
+        if (discBtn) discBtn.classList.remove('hidden');
+
+        if (syncState === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          badge.textContent = 'Syncing';
+          badge.className = 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800';
+        } else if (syncState === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          badge.textContent = 'Error';
+          badge.className = 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-rose-100 text-rose-700';
+          if (banner) {
+            banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-rose-50 border border-rose-200 text-rose-700';
+            banner.textContent = statusMsg || 'Could not reach Firebase database. Check URL and database rules.';
+          }
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          badge.textContent = 'Synced';
+          badge.className = 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800';
+          if (banner) {
+            banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800';
+            banner.textContent = statusMsg || `Connected to family space "${sanitizeCode(syncConfig.familyCode)}".`;
+          }
+        }
+      }
+
+      async function pullFromCloud(silent) {
+        if (!isSyncEnabled()) return;
+        syncState = 'syncing';
+        updateSyncUI();
+        try {
+          const res = await fetch(getCloudEndpoint(), { method: 'GET' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const cloudData = (await res.json()) || {};
+          let changed = false;
+
+          // Merge cloud -> local (latest updatedAt wins)
+          Object.keys(cloudData).forEach((ymd) => {
+            const c = cloudData[ymd];
+            if (!c || !c.rating) return;
+            const l = entries[ymd];
+            if (!l || (c.updatedAt && (!l.updatedAt || c.updatedAt > l.updatedAt))) {
+              entries[ymd] = c;
+              changed = true;
+            }
+          });
+
+          // Push any local-only or newer local entries back up
+          const toPush = {};
+          Object.keys(entries).forEach((ymd) => {
+            const l = entries[ymd];
+            const c = cloudData[ymd];
+            if (!c || (l.updatedAt && (!c.updatedAt || l.updatedAt > c.updatedAt))) {
+              toPush[ymd] = l;
+            }
+          });
+          if (Object.keys(toPush).length > 0) {
+            await fetch(getCloudEndpoint(), {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(toPush)
+            });
+          }
+
+          if (changed) {
+            saveEntries(entries);
+            renderTodayCard();
+            renderYearView();
+          }
+          syncState = 'synced';
+          updateSyncUI(`Synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Space: ${sanitizeCode(syncConfig.familyCode)}`);
+          if (!silent) showToast('Family entries synced');
+        } catch (err) {
+          syncState = 'error';
+          updateSyncUI('Sync failed. Verify your Firebase URL and database read/write rules.');
+          if (!silent) showToast('Cloud sync failed');
+        }
+      }
+
+      async function pushDayToCloud(ymd, entryOrNull) {
+        if (!isSyncEnabled()) return;
+        syncState = 'syncing';
+        updateSyncUI();
+        try {
+          const res = await fetch(getCloudEndpoint(ymd), {
+            method: entryOrNull ? 'PUT' : 'DELETE',
+            headers: entryOrNull ? { 'Content-Type': 'application/json' } : undefined,
+            body: entryOrNull ? JSON.stringify(entryOrNull) : undefined
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          syncState = 'synced';
+          updateSyncUI(`Synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Space: ${sanitizeCode(syncConfig.familyCode)}`);
+        } catch (err) {
+          syncState = 'error';
+          updateSyncUI('Saved locally, but cloud sync failed.');
+        }
+      }
+
+      function startSyncPolling() {
+        if (syncPollId) clearInterval(syncPollId);
+        if (!isSyncEnabled()) return;
+        syncPollId = setInterval(() => pullFromCloud(true), 15000);
+      }
+
+      // --- Log Entry ---
+      function setDayEntry(ymd, rating, note) {
+        const entry = {
+          rating,
+          note: (note || '').trim(),
+          loggedBy: (syncConfig.memberName || '').trim(),
+          updatedAt: new Date().toISOString()
+        };
+        entries[ymd] = entry;
+        saveEntries(entries);
+        renderTodayCard();
+        renderYearView();
+        pushDayToCloud(ymd, entry);
+      }
+
+      // --- Day Edit Modal ---
+      function openDayModal(ymd) {
+        modalDateYMD = ymd;
+        const existing = entries[ymd];
+        modalSelectedRating = existing ? existing.rating : 'good';
+        document.getElementById('day-modal-date').textContent = formatDisplayDate(ymd);
+        document.getElementById('day-modal-note').value = existing ? (existing.note || '') : '';
+        updateModalRatingButtons();
+        const modal = document.getElementById('day-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDayModal() {
+        const modal = document.getElementById('day-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modalDateYMD = null;
+      }
+
+      function updateModalRatingButtons() {
+        document.querySelectorAll('[data-modal-rating]').forEach((btn) => {
+          const r = btn.getAttribute('data-modal-rating');
+          const active = r === modalSelectedRating;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-offset-1', active);
+          if (r === 'good') btn.classList.toggle('ring-emerald-500', active);
+          if (r === 'ok') btn.classList.toggle('ring-amber-400', active);
+          if (r === 'poor') btn.classList.toggle('ring-rose-500', active);
+        });
+      }
+
+      // --- Reminder & Daily Prompt ---
+      function renderReminderUI() {
+        const badge = document.getElementById('reminder-badge');
+        const active = settings.autoPrompt || settings.browserNotif;
+        badge.textContent = active ? (settings.browserNotif ? settings.reminderTime : 'On') : 'Off';
+        badge.className = active
+          ? 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-100 text-indigo-700'
+          : 'ml-0.5 px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600';
+
+        document.getElementById('toggle-auto-prompt').checked = settings.autoPrompt;
+        document.getElementById('reminder-time-input').value = settings.reminderTime || '20:00';
+        document.getElementById('toggle-browser-notif').checked = settings.browserNotif;
+
+        const statusEl = document.getElementById('notif-permission-status');
+        if (!('Notification' in window)) {
+          statusEl.textContent = 'Browser notifications unavailable in this view';
+        } else if (Notification.permission === 'granted') {
+          statusEl.textContent = `Allowed — scheduled for ${settings.reminderTime}`;
+        } else if (Notification.permission === 'denied') {
+          statusEl.textContent = 'Blocked by browser settings';
+        } else {
+          statusEl.textContent = 'Click to enable desktop/mobile alerts';
+        }
+      }
+
+      function openPromptPopup() {
+        document.getElementById('prompt-popup-date').textContent = formatDisplayDate(todayYMD);
+        const popup = document.getElementById('prompt-popup');
+        popup.classList.remove('hidden');
+        popup.classList.add('flex');
+      }
+
+      function closePromptPopup() {
+        const popup = document.getElementById('prompt-popup');
+        popup.classList.add('hidden');
+        popup.classList.remove('flex');
+      }
+
+      function triggerDailyNotification() {
+        openPromptPopup();
+        if (settings.browserNotif && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification("Myra's Day Tracker", {
+              body: "How was Myra's Day today? (Good / Ok / Poor)"
+            });
+          } catch (e) {}
+        }
+      }
+
+      function startReminderLoop() {
+        if (reminderIntervalId) clearInterval(reminderIntervalId);
+        reminderIntervalId = setInterval(() => {
+          if (!settings.browserNotif) return;
+          const now = new Date();
+          const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const nowYMD = toYMD(now);
+          if (hhmm === settings.reminderTime && settings.lastNotifiedDate !== nowYMD && !entries[nowYMD]) {
+            settings.lastNotifiedDate = nowYMD;
+            saveSettings(settings);
+            triggerDailyNotification();
+          }
+        }, 30000);
+      }
+
+      // --- Event Listeners ---
+      document.querySelectorAll('[data-today-rating]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rating = btn.getAttribute('data-today-rating');
+          const note = document.getElementById('today-note-input').value;
+          setDayEntry(todayYMD, rating, note);
+          showToast(`Saved today as ${ratingMeta(rating).label}`);
+        });
+      });
+
+      document.getElementById('btn-save-today-note').addEventListener('click', () => {
+        const note = document.getElementById('today-note-input').value;
+        const existing = entries[todayYMD];
+        if (!existing) {
+          showToast('Pick Good, Ok, or Poor first');
+          return;
+        }
+        setDayEntry(todayYMD, existing.rating, note);
+        showToast('Today\'s note updated');
+      });
+
+      document.getElementById('btn-prev-year').addEventListener('click', () => {
+        activeStartYear--;
+        renderYearView();
+      });
+
+      document.getElementById('btn-next-year').addEventListener('click', () => {
+        activeStartYear++;
+        renderYearView();
+      });
+
+      document.getElementById('btn-current-year').addEventListener('click', () => {
+        activeStartYear = currentTrackingStartYear;
+        renderYearView();
+      });
+
+      document.getElementById('log-filter').addEventListener('change', renderRecentLogs);
+
+      // Delegate clicks on grid & recent logs
+      document.getElementById('year-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-date]');
+        if (btn && !btn.disabled) openDayModal(btn.getAttribute('data-date'));
+      });
+
+      document.getElementById('recent-logs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-date]');
+        if (btn) openDayModal(btn.getAttribute('data-date'));
+      });
+
+      // Day Modal Controls
+      document.querySelectorAll('[data-modal-rating]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modalSelectedRating = btn.getAttribute('data-modal-rating');
+          updateModalRatingButtons();
+        });
+      });
+
+      document.getElementById('btn-save-day-modal').addEventListener('click', () => {
+        if (!modalDateYMD || !modalSelectedRating) return;
+        const note = document.getElementById('day-modal-note').value;
+        setDayEntry(modalDateYMD, modalSelectedRating, note);
+        showToast(`Saved ${formatDisplayDate(modalDateYMD)}`);
+        closeDayModal();
+      });
+
+      document.getElementById('btn-clear-day').addEventListener('click', () => {
+        if (!modalDateYMD) return;
+        const target = modalDateYMD;
+        delete entries[target];
+        saveEntries(entries);
+        renderTodayCard();
+        renderYearView();
+        pushDayToCloud(target, null);
+        showToast('Entry cleared');
+        closeDayModal();
+      });
+
+      document.getElementById('btn-close-day-modal').addEventListener('click', closeDayModal);
+      document.getElementById('btn-cancel-day-modal').addEventListener('click', closeDayModal);
+
+      // Reminder Modal Controls
+      document.getElementById('btn-open-reminder').addEventListener('click', () => {
+        renderReminderUI();
+        const m = document.getElementById('reminder-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      const closeReminderModal = () => {
+        const m = document.getElementById('reminder-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.getElementById('btn-close-reminder-modal').addEventListener('click', closeReminderModal);
+      document.getElementById('btn-save-reminder').addEventListener('click', () => {
+        closeReminderModal();
+        showToast('Prompt settings saved');
+      });
+
+      document.getElementById('toggle-auto-prompt').addEventListener('change', (e) => {
+        settings.autoPrompt = e.target.checked;
+        saveSettings(settings);
+        renderReminderUI();
+      });
+
+      document.getElementById('reminder-time-input').addEventListener('change', (e) => {
+        settings.reminderTime = e.target.value || '20:00';
+        saveSettings(settings);
+        renderReminderUI();
+      });
+
+      document.getElementById('toggle-browser-notif').addEventListener('change', async (e) => {
+        if (e.target.checked && 'Notification' in window) {
+          try {
+            const perm = await Notification.requestPermission();
+            settings.browserNotif = perm === 'granted';
+            if (perm !== 'granted') showToast('Notification permission not granted');
+          } catch (err) {
+            settings.browserNotif = false;
+            showToast('Notifications unavailable in preview');
+          }
+        } else {
+          settings.browserNotif = false;
+        }
+        saveSettings(settings);
+        renderReminderUI();
+      });
+
+      document.getElementById('btn-test-prompt').addEventListener('click', () => {
+        closeReminderModal();
+        triggerDailyNotification();
+      });
+
+      // Popup Modal Controls
+      document.querySelectorAll('[data-popup-rating]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rating = btn.getAttribute('data-popup-rating');
+          const note = document.getElementById('today-note-input').value;
+          setDayEntry(todayYMD, rating, note);
+          closePromptPopup();
+          showToast(`Logged today as ${ratingMeta(rating).label}!`);
+        });
+      });
+      document.getElementById('btn-dismiss-popup').addEventListener('click', closePromptPopup);
+
+      // Data & Backup Modal
+      document.getElementById('btn-open-data').addEventListener('click', () => {
+        clearConfirmArmed = false;
+        const m = document.getElementById('data-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      document.getElementById('btn-close-data-modal').addEventListener('click', () => {
+        const m = document.getElementById('data-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const dates = getAllDatesInTrackingYear(activeStartYear);
+        const rows = [['Date', 'Rating', 'Note']];
+        dates.forEach((d) => {
+          const e = entries[d];
+          if (e) {
+            const safeNote = `"${(e.note || '').replace(/"/g, '""')}"`;
+            rows.push([d, ratingMeta(e.rating).label, safeNote]);
+          }
+        });
+        downloadFile(`myras-day-${activeStartYear}-${activeStartYear + 1}.csv`, rows.map((r) => r.join(',')).join('\n'), 'text/csv;charset=utf-8;');
+        showToast('Exported CSV');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        downloadFile('myras-day-backup.json', JSON.stringify(entries, null, 2), 'application/json');
+        showToast('Exported JSON backup');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && typeof parsed === 'object') {
+              entries = Object.assign({}, entries, parsed);
+              saveEntries(entries);
+              renderTodayCard();
+              renderYearView();
+              showToast('Backup restored');
+            }
+          } catch (err) {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-load-sample').addEventListener('click', () => {
+        const sampleNotes = {
+          good: ['Great focus and effort all day', 'Completed goals ahead of time', 'Strong, consistent performance'],
+          ok: ['Steady progress, met basic goals', 'Average energy, got through the day'],
+          poor: ['Distracted and struggled to focus', 'Tough day, needs extra support']
+        };
+        const cur = new Date(currentTrackingStartYear, 11, 12);
+        const end = parseYMD(todayYMD);
+        while (cur < end) {
+          const ymd = toYMD(cur);
+          if (!entries[ymd]) {
+            const rRand = Math.random();
+            const rating = rRand < 0.62 ? 'good' : rRand < 0.88 ? 'ok' : 'poor';
+            const notes = sampleNotes[rating];
+            entries[ymd] = {
+              rating,
+              note: notes[Math.floor(Math.random() * notes.length)],
+              updatedAt: new Date().toISOString()
+            };
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        saveEntries(entries);
+        renderTodayCard();
+        renderYearView();
+        document.getElementById('data-modal').classList.add('hidden');
+        document.getElementById('data-modal').classList.remove('flex');
+        showToast('Sample preview data loaded');
+      });
+
+      document.getElementById('btn-clear-all-data').addEventListener('click', () => {
+        if (!clearConfirmArmed) {
+          clearConfirmArmed = true;
+          showToast('Click Reset All Entries again to confirm');
+          return;
+        }
+        entries = {};
+        saveEntries(entries);
+        clearConfirmArmed = false;
+        renderTodayCard();
+        renderYearView();
+        document.getElementById('data-modal').classList.add('hidden');
+        document.getElementById('data-modal').classList.remove('flex');
+        showToast('All entries cleared');
+      });
+
+      // --- Family Sync Modal Controls ---
+      function openSyncModal() {
+        document.getElementById('sync-db-url').value = syncConfig.dbUrl || '';
+        document.getElementById('sync-family-code').value = syncConfig.familyCode || 'myra-family';
+        document.getElementById('sync-member-name').value = syncConfig.memberName || '';
+        updateSyncUI();
+        const m = document.getElementById('sync-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeSyncModal() {
+        const m = document.getElementById('sync-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      document.getElementById('btn-open-sync').addEventListener('click', openSyncModal);
+      document.getElementById('btn-close-sync-modal').addEventListener('click', closeSyncModal);
+
+      document.getElementById('btn-connect-sync').addEventListener('click', async () => {
+        const url = normalizeDbUrl(document.getElementById('sync-db-url').value);
+        const code = sanitizeCode(document.getElementById('sync-family-code').value);
+        const name = (document.getElementById('sync-member-name').value || '').trim();
+        if (!url || !url.startsWith('https://')) {
+          showToast('Enter a valid https:// Firebase URL');
+          return;
+        }
+        syncConfig = { dbUrl: url, familyCode: code, memberName: name };
+        saveSyncConfig(syncConfig);
+        await pullFromCloud(false);
+        startSyncPolling();
+      });
+
+      document.getElementById('btn-sync-now').addEventListener('click', () => {
+        if (!isSyncEnabled()) {
+          showToast('Connect a Firebase URL first');
+          return;
+        }
+        pullFromCloud(false);
+      });
+
+      document.getElementById('btn-disconnect-sync').addEventListener('click', () => {
+        syncConfig.dbUrl = '';
+        saveSyncConfig(syncConfig);
+        syncState = 'local';
+        if (syncPollId) clearInterval(syncPollId);
+        updateSyncUI('Disconnected. Entries remain saved locally.');
+        showToast('Cloud sync disconnected');
+      });
+
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        const url = normalizeDbUrl(document.getElementById('sync-db-url').value || syncConfig.dbUrl);
+        const code = sanitizeCode(document.getElementById('sync-family-code').value || syncConfig.familyCode);
+        if (!url || !url.startsWith('https://')) {
+          showToast('Enter your Firebase URL first');
+          return;
+        }
+        const payload = btoa(JSON.stringify({ dbUrl: url, familyCode: code }));
+        const base = window.location.href.split('#')[0];
+        const inviteUrl = `${base}#sync=${encodeURIComponent(payload)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(inviteUrl).then(() => showToast('Family invite link copied!')).catch(() => fallbackCopy(inviteUrl));
+        } else {
+          fallbackCopy(inviteUrl);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Family invite link copied!'); } catch (e) { showToast('Copy failed'); }
+        document.body.removeChild(ta);
+      }
+
+      // Auto-configure from shared #sync= link if present
+      (function applyHashSync() {
+        try {
+          if (window.location.hash && window.location.hash.startsWith('#sync=')) {
+            const encoded = decodeURIComponent(window.location.hash.slice(6));
+            const parsed = JSON.parse(atob(encoded));
+            if (parsed && parsed.dbUrl && parsed.dbUrl.startsWith('https://')) {
+              syncConfig.dbUrl = normalizeDbUrl(parsed.dbUrl);
+              syncConfig.familyCode = sanitizeCode(parsed.familyCode);
+              saveSyncConfig(syncConfig);
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          }
+        } catch (e) {}
+      })();
+
+      // --- Init ---
+      renderTodayCard();
+      renderYearView();
+      renderReminderUI();
+      updateSyncUI();
+      startReminderLoop();
+      if (isSyncEnabled()) {
+        pullFromCloud(true);
+        startSyncPolling();
+      }
+
+      // Auto-prompt on open if enabled and today is not yet logged
+      if (settings.autoPrompt && !entries[todayYMD]) {
+        setTimeout(() => {
+          if (!entries[todayYMD]) openPromptPopup();
+        }, 450);
+      }
+    })();
+  </script>
+</body>
+</html>
